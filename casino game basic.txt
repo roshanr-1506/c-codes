@@ -1,0 +1,144 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+bool isPrime(int n){
+    if(n <= 1) return false;
+    if(n == 2) return true;
+    if(n % 2 == 0) return false;
+
+    for(int i = 3; i * i <= n; i += 2){
+        if(n % i == 0)
+            return false;
+    }
+    return true;
+}
+
+void generateBounds(int &lower, int &upper){
+    lower = (rand() % 50 + 1)+80;
+    upper = (lower + (rand() % 100 + 20))+80;
+}
+
+int calculateAttempts(int lower, int upper){
+    int range = upper - lower + 1;
+    int attempts = (range / 10)-5 ;
+
+    if(attempts < 5)
+        attempts = 5;
+
+    return attempts;
+}
+
+void giveInitialClue(int secret){
+    cout << "\nYour Clues:\n";
+
+    if(secret % 2 == 0)
+        cout << "Number is EVEN\n";
+    else
+        cout << "Number is ODD\n";
+
+    if(isPrime(secret))
+        cout << "Number is PRIME\n";
+
+    cout << endl;
+}
+
+void playRound(int &wallet){
+    int lower, upper;
+    generateBounds(lower, upper);
+
+    int secret = rand() % (upper - lower + 1) + lower;
+    int totalAttempts = calculateAttempts(lower, upper);
+    int attemptsLeft = totalAttempts;
+
+    cout << "\nRound Start\n";
+    cout << "Range: " << lower << " to " << upper << endl;
+    cout << "Attempts allowed: " << totalAttempts << endl;
+
+    int bet;
+    cout << "Enter bet amount: ";
+    cin >> bet;
+
+    if(bet <= 0 || bet > wallet){
+        cout << "Invalid bet!\n";
+        return;
+    }
+
+    giveInitialClue(secret);
+
+    int guess;
+    bool penaltyActivated = false;
+    bool midpointClueGiven = false;
+
+    while(attemptsLeft > 0){
+
+        cout << "\nAttempts left: " << attemptsLeft;
+        cout << "\nEnter your guess: ";
+        cin >> guess;
+
+        if(guess == secret){
+            cout << "\nCONGRATS! You win ₹" << bet << endl;
+            wallet += bet;
+            return;
+        }
+
+        if(guess < secret)
+            cout << "Go Higher!\n";
+        else
+            cout << "Go Lower!\n";
+
+        attemptsLeft--;
+
+        
+        if(!midpointClueGiven && attemptsLeft <= totalAttempts / 2){
+            int mid = (lower + upper) / 2;
+            cout << "\nExtra Clue: ";
+
+            if(secret > mid)
+                cout << "Number is greater than midpoint (" << mid << ")\n";
+            else
+                cout << "Number is less than or equal to midpoint (" << mid << ")\n";
+
+            midpointClueGiven = true;
+        }
+
+        
+        if(!penaltyActivated && attemptsLeft <= totalAttempts / 2){
+            int penalty = bet / 4;
+            cout << "Penalty Activated! ₹" << penalty << " deducted.\n";
+            wallet -= penalty;
+            penaltyActivated = true;
+        }
+    }
+
+    cout << "\nYou lost! The number was: " << secret << endl;
+    wallet -= bet;
+}
+
+int main(){
+    srand(time(0));
+
+    int wallet = 1000;
+    char choice;
+
+    do{
+        if(wallet <= 0){
+            cout << "\nYou are out of money!\n";
+            break;
+        }
+
+        cout << "\n============================\n";
+        cout << "Wallet: ₹" << wallet << endl;
+        cout << "============================\n";
+
+        playRound(wallet);
+
+        cout << "\nPlay another round? (y/n): ";
+        cin >> choice;
+
+    } while(choice == 'y' || choice == 'Y');
+
+    cout << "\nFinal Wallet Amount: ₹" << wallet << endl;
+    cout << "Thanks for playing!\n";
+
+    return 0;
+}

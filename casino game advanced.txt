@@ -1,0 +1,215 @@
+#include <bits/stdc++.h>
+#include <chrono>
+#include <thread>
+using namespace std;
+
+int winStreak = 0;
+
+bool isPrime(int n){
+    if(n <= 1) return false;
+    if(n == 2) return true;
+    if(n % 2 == 0) return false;
+    for(int i = 3; i * i <= n; i += 2)
+        if(n % i == 0) return false;
+    return true;
+}
+
+void generateBounds(int &lower, int &upper, int difficulty){
+    if(difficulty == 1){ lower = rand()%50 + 1; upper = lower + 50; }
+    else if(difficulty == 2){ lower = rand()%100 + 50; upper = lower + 150; }
+    else if(difficulty == 3){ lower = rand()%200 + 100; upper = lower + 300; }
+    else{ lower = rand()%500 + 100; upper = lower + 700; }
+}
+
+bool timedInput(int &guess){
+    auto start = chrono::steady_clock::now();
+    cin >> guess;
+    auto end = chrono::steady_clock::now();
+    int seconds = chrono::duration_cast<chrono::seconds>(end - start).count();
+    return seconds <= 10;
+}
+
+void shop(int &wallet, bool &extraAttempt, bool &revealLastDigit){
+    cout << "\n--- SHOP ---\n";
+    cout << "1. Extra Attempt (₹200)\n";
+    cout << "2. Reveal Last Digit (₹100)\n";
+    cout << "3. Exit\n";
+
+    int choice;
+    cin >> choice;
+
+    if(choice == 1 && wallet >= 200){
+        wallet -= 200;
+        extraAttempt = true;
+        cout << "Extra attempt purchased!\n";
+    }
+    else if(choice == 2 && wallet >= 100){
+        wallet -= 100;
+        revealLastDigit = true;
+        cout << "Last digit reveal purchased!\n";
+    }
+    else{
+        cout << "Invalid or insufficient funds.\n";
+    }
+}
+
+void playRound(int &wallet, int &difficulty){
+
+    int lower, upper;
+    generateBounds(lower, upper, difficulty);
+
+    int secret = rand() % (upper - lower + 1) + lower;
+    int bombNumber = rand() % (upper - lower + 1) + lower;
+
+    int range = upper - lower + 1;
+    int attemptsLeft = max(5, range/20);
+
+    bool extraAttempt = false;
+    bool revealLastDigit = false;
+
+    // RANDOM EVENT
+    int event = rand() % 5;
+    if(event == 0)
+        cout << "\n BONUS ROUND! No penalty this round!\n";
+    else if(event == 1){
+        cout << "\n TAX ROUND! Lose 10% wallet!\n";
+        wallet -= wallet * 0.1;
+    }
+    else if(event == 2)
+        cout << "\n NO CLUE ROUND!\n";
+
+    cout << "\nWallet: ₹" << wallet << endl;
+    cout << "\n--- ROUND START ---\n";
+    cout << "Range: " << lower << " to " << upper << endl;
+    cout << "Attempts: " << attemptsLeft << endl;
+
+    int bet;
+    cout << "Enter bet: ";
+    cin >> bet;
+
+    if(bet <= 0 || bet > wallet){
+        cout << "Invalid bet!\n";
+        return;
+    }
+
+    wallet -= bet;
+
+    // SHOP OPTION
+    cout << "Visit Shop? (y/n): ";
+    char s;
+    cin >> s;
+    if(s=='y'||s=='Y')
+        shop(wallet, extraAttempt, revealLastDigit);
+
+    if(extraAttempt)
+        attemptsLeft++;
+
+    if(event != 2){
+        cout << "\nClue:\n";
+        cout << (secret%2==0 ? "EVEN\n" : "ODD\n");
+        if(isPrime(secret)) cout << "PRIME\n";
+    }
+
+    if(revealLastDigit)
+        cout << "Last Digit: " << secret % 10 << endl;
+
+    while(attemptsLeft > 0){
+
+        cout << "\nAttempts Left: " << attemptsLeft;
+        cout << "\nEnter guess (10 sec limit): ";
+
+        int guess;
+        if(!timedInput(guess)){
+            cout << "\nTOO SLOW! Attempt lost!\n";
+            attemptsLeft--;
+            continue;
+        }
+
+        if(guess == bombNumber){
+            cout << "\nBOMB HIT! Extra attempt lost!\n";
+            attemptsLeft--;
+        }
+
+        if(guess == secret){
+
+            cout << "\nChecking";
+            this_thread::sleep_for(chrono::milliseconds(700));
+            cout << "...";
+
+            int reward = bet + (attemptsLeft * 25);
+            cout << "\n YOU WIN ₹" << reward << endl;
+            wallet += reward;
+
+            winStreak++;
+            if(winStreak >= 3){
+                cout << "STREAK BONUS ₹200!\n";
+                wallet += 200;
+            }
+
+            difficulty = min(4, difficulty + 1);
+
+            
+            cout << "Double or Nothing? (y/n): ";
+            char ch;
+            cin >> ch;
+
+            if(ch=='y'||ch=='Y'){
+                cout << "One guess only: ";
+                cin >> guess;
+                if(guess == secret){
+                    cout << " DOUBLED!\n";
+                    wallet += reward;
+                }else{
+                    cout << "Lost doubled reward!\n";
+                    wallet -= reward;
+                }
+            }
+
+            return;
+        }
+
+        if(difficulty <= 2){
+            if(guess < secret) cout << "Go Higher!\n";
+            else cout << "Go Lower!\n";
+        }
+
+        attemptsLeft--;
+    }
+
+    cout << "\nYou lost! Number was: " << secret << endl;
+    winStreak = 0;
+}
+
+int main(){
+
+    srand(time(0));
+
+    int wallet = 1000;
+    int difficulty;
+
+    cout << "Select Difficulty:\n";
+    cout << "1. Easy\n2. Medium\n3. Hard\n4. Insane\n";
+    cin >> difficulty;
+
+    char choice;
+
+    do{
+        if(wallet <= 0){
+            cout << "\n GAME OVER! You are broke!\n";
+            break;
+        }
+
+        cout << "\n====================\n";
+        cout << "Wallet: ₹" << wallet << endl;
+        cout << "====================\n";
+
+        playRound(wallet, difficulty);
+
+        cout << "\nPlay again? (y/n): ";
+        cin >> choice;
+
+    } while(choice=='y'||choice=='Y');
+
+    cout << "\nFinal Wallet: ₹" << wallet << endl;
+    cout << "Thanks for playing!\n";
+}

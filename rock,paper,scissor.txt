@@ -1,0 +1,44 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+int main()
+{
+    srand(time(0));
+
+    int x;
+
+    while (true)
+    {
+        int computerChoice = rand() % 3 + 1;
+
+        cout << "\nSelect one:\n";
+        cout << "1 = Scissor\n";
+        cout << "2 = Rock\n";
+        cout << "3 = Paper\n";
+        cout << "0 = Exit\n";
+
+        cin >> x;
+
+        if (x == 0) {
+            cout << "Game Exited.\n";
+            break;
+        }
+
+        if (x < 1 || x > 3) {
+            cout << "Invalid Choice!\n";
+            continue;
+        }
+
+        if (x == computerChoice) {
+            cout << "Draw\n";
+        }
+        else if ((computerChoice == 1 && x == 2) ||(computerChoice == 2 && x == 3) ||(computerChoice == 3 && x == 1)) {
+            cout << "You Win!\n";
+        }
+        else {
+            cout << "You Lost!\n";
+        }
+    }
+
+    return 0;
+}
